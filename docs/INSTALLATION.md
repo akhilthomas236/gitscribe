@@ -35,7 +35,7 @@ cd gitscribe
 pip install -e .
 
 # Or install from PyPI (when published)
-pip install gitscribe
+pip install gitscribe-mcp
 ```
 
 ### Method 3: From Source

@@ -126,3 +126,13 @@ dmypy.json
 
 # pytype static type analyzer
 .pytype/
+
+# ChromaDB and data directories
+*chroma_db/
+*.db
+*.sqlite
+*.sqlite3
+
+# Application data
+data/logs/
+logs/

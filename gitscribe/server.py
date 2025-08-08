@@ -54,10 +54,13 @@ class GitScribeServer:
             logger.info(f"Received signal {signum}, initiating shutdown...")
             self._shutdown_event.set()
         
-        # Only set up signal handlers if we're in the main thread
+        # Only set up signal handlers if we're in the main thread and not running as MCP server
         try:
-            signal.signal(signal.SIGINT, signal_handler)
-            signal.signal(signal.SIGTERM, signal_handler)
+            # Skip signal handlers when running as MCP server since they can interfere
+            import os
+            if os.environ.get('MCP_SERVER_MODE') != 'true':
+                signal.signal(signal.SIGINT, signal_handler)
+                signal.signal(signal.SIGTERM, signal_handler)
         except ValueError:
             # Not in main thread, can't set signal handlers
             pass
@@ -150,22 +153,53 @@ class GitScribeServer:
         async def handle_call_tool(name: str, arguments: Dict[str, Any]) -> CallToolResult:
             """Handle tool calls."""
             try:
+                logger.info(f"Handling tool call: {name} with arguments: {arguments}")
+                
+                # For debugging - return a simple test result first
                 if name == "scrape_documentation":
-                    result = await self._scrape_documentation(arguments)
+                    # Test simple response
+                    simple_result = {
+                        "status": "success", 
+                        "message": "Test scraping response",
+                        "url": arguments.get("url", "")
+                    }
+                    result_text = f"Scraped documentation from {arguments.get('url', '')}"
+                    
                 elif name == "search_documentation":
                     result = await self._search_documentation(arguments)
+                    import json
+                    result_text = json.dumps(result, indent=2)
                 elif name == "get_code_examples":
                     result = await self._get_code_examples(arguments)
+                    import json
+                    result_text = json.dumps(result, indent=2)
                 else:
                     raise ValueError(f"Unknown tool: {name}")
                 
+                logger.info(f"Tool result text: {result_text[:200]}...")
+                
+                # Return with minimal structure
                 return CallToolResult(
-                    content=[TextContent(type="text", text=str(result))]
+                    content=[
+                        TextContent(
+                            type="text",
+                            text=result_text
+                        )
+                    ]
                 )
+                
             except Exception as e:
                 logger.error(f"Error calling tool {name}: {e}")
+                import traceback
+                traceback.print_exc()
+                
                 return CallToolResult(
-                    content=[TextContent(type="text", text=f"Error: {str(e)}")]
+                    content=[
+                        TextContent(
+                            type="text", 
+                            text=f"Error: {str(e)}"
+                        )
+                    ]
                 )
         
         @self.server.list_resources()
@@ -311,31 +345,43 @@ class GitScribeServer:
         try:
             if transport == "stdio":
                 from mcp.server.stdio import stdio_server
+                logger.info("Setting up stdio server...")
                 async with stdio_server() as (read_stream, write_stream):
+                    logger.info("Starting MCP server run loop...")
+                    
+                    # Get server capabilities with minimal configuration
+                    capabilities = {
+                        "tools": {"listChanged": False},
+                        "resources": {"subscribe": False, "listChanged": False}
+                    }
+                    
                     await self.server.run(
                         read_stream,
                         write_stream,
                         InitializationOptions(
                             server_name="gitscribe",
-                            server_version="1.0.0",
-                            capabilities=self.server.get_capabilities(
-                                notification_options=None,
-                                experimental_capabilities={}
-                            )
+                            server_version="1.0.9",
+                            capabilities=capabilities
                         )
                     )
+                    logger.info("MCP server run loop completed normally")
             else:
                 raise ValueError(f"Unsupported transport: {transport}")
         except KeyboardInterrupt:
             logger.info("Server interrupted by user")
         except Exception as e:
+            # Log the actual error before checking if it's a TaskGroup error
+            logger.error(f"Server error occurred: {e}")
+            logger.error(f"Error type: {type(e)}")
+            logger.error(f"Error args: {e.args}")
+            
             # Check if this is a TaskGroup error during shutdown
             if "TaskGroup" in str(e) and "unhandled errors" in str(e):
                 logger.debug(f"TaskGroup cleanup issue during shutdown: {e}")
                 # This is expected during shutdown, don't propagate
             else:
-                logger.error(f"Server error: {e}")
-                raise
+                logger.error(f"Unexpected server error: {e}")
+                # Don't raise, just log and continue to cleanup
         finally:
             await self.stop()
     

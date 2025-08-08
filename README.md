@@ -19,14 +19,27 @@ GitScribe is a powerful Model Context Protocol (MCP) server that enables intelli
 ### Installation
 
 ```bash
-# Install with uv (recommended)
+# Install from PyPI (recommended)
+pip install gitscribe-mcp
+
+# Or install with uv (recommended for development)
 uv sync
 
-# Or install with pip
+# Or install with pip for development
 pip install -e .
 
 # Or install dependencies manually
 pip install -r requirements-gitscribe.txt
+```
+
+### Verify Installation
+
+```bash
+# Check if installation was successful
+gitscribe-mcp --help
+
+# Test the server (should start without errors)
+gitscribe-mcp server --help
 ```
 
 ### Basic Usage
@@ -34,39 +47,69 @@ pip install -r requirements-gitscribe.txt
 #### 1. Start the MCP Server
 ```bash
 # Start the server for use with AI assistants
-gitscribe server
+gitscribe-mcp server
 
 # Or run directly with uv
-uv run gitscribe server
+uv run gitscribe-mcp server
 ```
 
 #### 2. Scrape Documentation
 ```bash
 # Scrape Python documentation
-gitscribe scrape https://docs.python.org --depth 2 --output python_docs.json
+gitscribe-mcp scrape https://docs.python.org --depth 2 --output python_docs.json
 
 # Scrape a GitHub repository
-gitscribe scrape https://github.com/microsoft/vscode --formats md html rst
+gitscribe-mcp scrape https://github.com/microsoft/vscode --formats md html rst
 ```
 
 #### 3. Index Documents
 ```bash
 # Index scraped documents into the RAG system
-gitscribe index python_docs.json
+gitscribe-mcp index python_docs.json
 ```
 
 #### 4. Search Documentation
 ```bash
 # Search indexed documentation
-gitscribe search "async await python examples"
-gitscribe search "VSCode extension API" --limit 5
+gitscribe-mcp search "async await python examples"
+gitscribe-mcp search "VSCode extension API" --limit 5
 ```
 
 #### 5. Analyze Repositories
 ```bash
 # Get repository information and structure
-gitscribe repo-info https://github.com/microsoft/vscode
+gitscribe-mcp repo-info https://github.com/microsoft/vscode
 ```
+
+## 🤖 Using as MCP Server
+
+GitScribe is designed to work as a Model Context Protocol (MCP) server with AI assistants like Claude Desktop. Once installed and configured, you can interact with it naturally through your AI assistant.
+
+### Example Interactions
+
+**Scraping Documentation:**
+```
+"Can you scrape the FastAPI documentation and index it for me?"
+```
+
+**Searching for Information:**
+```
+"Search the indexed documentation for examples of async database operations"
+```
+
+**Getting Code Examples:**
+```
+"Show me code examples for implementing JWT authentication in Python"
+```
+
+**Repository Analysis:**
+```
+"Analyze the structure of the React repository and tell me about its testing setup"
+```
+
+### Available MCP Tools
+
+When configured as an MCP server, GitScribe provides these tools to AI assistants:
 
 ## 📋 MCP Tools
 
@@ -122,12 +165,55 @@ export GITLAB_TOKEN="your_gitlab_token"
 
 ## 📖 Claude Desktop Integration
 
-### Install
+To use GitScribe as an MCP server with Claude Desktop, you need to configure it in your Claude Desktop settings.
 
-On MacOS: `~/Library/Application\ Support/Claude/claude_desktop_config.json`
-On Windows: `%APPDATA%/Claude/claude_desktop_config.json`
+### Prerequisites
 
-#### Development Configuration
+First, install the package from PyPI:
+```bash
+pip install gitscribe-mcp
+```
+
+### Configuration
+
+Add the following configuration to your Claude Desktop config file:
+
+**MacOS:** `~/Library/Application\ Support/Claude/claude_desktop_config.json`  
+**Windows:** `%APPDATA%/Claude/claude_desktop_config.json`
+
+#### Using the PyPI Package (Recommended)
+```json
+{
+  "mcpServers": {
+    "gitscribe": {
+      "command": "gitscribe-mcp",
+      "args": ["server"],
+      "env": {
+        "GITSCRIBE_DEBUG": "false",
+        "GITSCRIBE_MAX_DEPTH": "3",
+        "GITSCRIBE_CHROMA_DIR": "./chroma_db"
+      }
+    }
+  }
+}
+```
+
+#### Using uvx (Alternative)
+```json
+{
+  "mcpServers": {
+    "gitscribe": {
+      "command": "uvx",
+      "args": ["gitscribe-mcp", "server"],
+      "env": {
+        "GITSCRIBE_DEBUG": "false"
+      }
+    }
+  }
+}
+```
+
+#### Development Configuration (Local Development)
 ```json
 {
   "mcpServers": {
@@ -137,28 +223,25 @@ On Windows: `%APPDATA%/Claude/claude_desktop_config.json`
         "--directory",
         "/path/to/your/gitscribe",
         "run",
-        "gitscribe",
+        "gitscribe-mcp",
         "server"
       ],
       "env": {
-        "GITSCRIBE_DEBUG": "false"
+        "GITSCRIBE_DEBUG": "true"
       }
     }
   }
 }
 ```
 
-#### Published Server Configuration
-```json
-{
-  "mcpServers": {
-    "gitscribe": {
-      "command": "uvx",
-      "args": ["gitscribe", "server"]
-    }
-  }
-}
-```
+### Verification
+
+After adding the configuration:
+
+1. Restart Claude Desktop
+2. Start a new conversation
+3. You should see GitScribe available as an MCP server
+4. Try using commands like: "Can you scrape the Python documentation and help me find examples of async/await?"
 
 ## 🧪 Development
 
@@ -184,7 +267,11 @@ uv publish
 Use the [MCP Inspector](https://github.com/modelcontextprotocol/inspector) for debugging:
 
 ```bash
-npx @modelcontextprotocol/inspector uv --directory /path/to/gitscribe run gitscribe server
+# Debug the PyPI package
+npx @modelcontextprotocol/inspector gitscribe-mcp server
+
+# Debug local development version
+npx @modelcontextprotocol/inspector uv --directory /path/to/gitscribe run gitscribe-mcp server
 ```
 
 ### Testing

@@ -1,6 +1,6 @@
 [project]
-name = "gitscribe"
-version = "1.0.0"
+name = "gitscribe-mcp"
+version = "1.1.5"
 description = "GitScribe: Web Scraping RAG MCP Server for Git-based Documentation"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -54,19 +54,20 @@ dev = [
 ]
 
 [project.urls]
-"Homepage" = "https://github.com/your-username/gitscribe"
-"Bug Reports" = "https://github.com/your-username/gitscribe/issues"
-"Source" = "https://github.com/your-username/gitscribe"
+"Homepage" = "https://github.com/akhilthomas236/gitscribe"
+"Bug Reports" = "https://github.com/akhilthomas236/gitscribe/issues"
+"Source" = "https://github.com/akhilthomas236/gitscribe"
+"PyPI" = "https://pypi.org/project/gitscribe-mcp/"
 
 [[project.authors]]
 name = "GitScribe Team"
 email = "contact@gitscribe.dev"
 
 [project.scripts]
-gitscribe = "gitscribe.cli:cli_main"
+gitscribe-mcp = "gitscribe.cli:cli_main"
 
 [project.entry-points."mcp.servers"]
-gitscribe = "gitscribe.server:main"
+gitscribe-mcp = "gitscribe.server:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -93,3 +94,9 @@ python_files = "test_*.py"
 python_classes = "Test*"
 python_functions = "test_*"
 asyncio_mode = "auto"
+
+[dependency-groups]
+dev = [
+    "build>=1.3.0",
+    "twine>=6.1.0",
+]
